@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOLOCUBE — Smart 3D Holographic Project Presenter</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0d1420;
+      --panel-2: #111b2b;
+      --border: rgba(56, 189, 248, 0.22);
+      --cyan: #38bdf8;
+      --cyan-bright: #67e8f9;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #0f1c2e 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 60px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 32px; font-weight: 700; letter-spacing: 0.04em; }
+    h1 span { color: var(--cyan); font-weight: 400; font-size: 18px; display: block; letter-spacing: 0.02em; margin-top: 4px; }
+    .specs-pill {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill strong { color: var(--text); display: block; font-size: 13px; }
+
+    .section-title {
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 28px 0 14px;
+    }
+
+    /* Interactive Simulator */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    @media (max-width: 860px) { .sim-grid { grid-template-columns: 1fr; } }
+    .chamber-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 60%, rgba(56, 189, 248, 0.16), #05080f 75%);
+      border: 1px solid rgba(103, 232, 249, 0.3);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas { width: 100%; height: 360px; display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .hud-overlay {
+      position: absolute;
+      top: 12px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; pointer-events: none;
+      font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--cyan-bright);
+    }
+    .hud-bottom {
+      position: absolute;
+      bottom: 10px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; pointer-events: none;
+      font-size: 11px; color: var(--muted);
+    }
+
+    .controls { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan-bright); margin-bottom: 10px; }
+    .chip-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    button {
+      background: #162235;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--cyan-bright); background: #1d2d44; }
+    button.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan-bright);
+      color: var(--cyan-bright);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+    .slider-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    input[type="range"] { flex: 1; accent-color: var(--cyan); }
+
+    /* Renders Gallery */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 820px) { .gallery { grid-template-columns: 1fr; } }
+    figure {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    figure img { width: 100%; height: auto; display: block; }
+    figcaption {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    figcaption strong { color: var(--text); display: block; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="badge">National Hackathon Hardware Prototype</div>
+        <h1>HOLOCUBE <span>Smart 3D Holographic Project Presenter</span></h1>
+      </div>
+      <div class="specs-pill">
+        <div class="pill"><strong>Chassis</strong>CNC Anodized 6061-T6</div>
+        <div class="pill"><strong>Sensors</strong>4× VL53L5CX ToF Array</div>
+        <div class="pill"><strong>Media</strong>Gold-Pin 3D-DATA Chip</div>
+        <div class="pill"><strong>Power</strong>USB-C PD + 5000mAh Li-Po</div>
+      </div>
+    </header>
+
+    <div class="section-title">Interactive Chamber Projection Simulator (Drag to Rotate · Scroll to Zoom)</div>
+    <section class="sim-grid">
+      <div class="chamber-wrap">
+        <div class="hud-overlay">
+          <span id="hud-chip">CHIP: TURBOFAN_01.GLB</span>
+          <span id="hud-gesture">GESTURE: AUTO-ORBIT</span>
+        </div>
+        <canvas id="holoCanvas" width="640" height="360"></canvas>
+        <div class="hud-bottom">
+          <span>Optical Chamber: 120×120mm AR Prism</span>
+          <span id="hud-zoom">ZOOM: 1.00×</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="card">
+          <h3>1. Insert Smart Storage Chip</h3>
+          <div class="chip-row">
+            <button class="chip-btn active" data-model="turbine">Turbofan Engine</button>
+            <button class="chip-btn" data-model="gear">Planetary Gear</button>
+            <button class="chip-btn" data-model="arm">Robotic Joint</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>2. Touchless ToF Gesture Controls</h3>
+          <div class="chip-row">
+            <button id="toggleSpin" class="active">Auto-Rotate: ON</button>
+            <button id="resetView">Reset Orientation</button>
+            <button id="wireMode">Dense Mesh</button>
+          </div>
+          <div class="slider-row">
+            <span>Pinch Zoom</span>
+            <input id="zoomSlider" type="range" min="0.6" max="1.7" step="0.02" value="1.0" />
+          </div>
+        </div>
+        <div class="card">
+          <h3>3. Hardware Subsystem Summary</h3>
+          <p style="font-size:12px; color:var(--muted);">
+            Inserting a removable <strong>3D-DATA</strong> cartridge triggers an SDIO interrupt on the ARM SoC, loading calibrated CAD geometry into the bottom micro-projector. Four flush ToF sensors track hand motion at 30 Hz for lag-free pitch, yaw, and zoom inspection.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title">Studio CAD Renders &amp; Engineering Views</div>
+    <section class="gallery">
+      <figure>
+        <img src="renders/01_holocube_assembled_hero.jpg" alt="Complete Assembled HOLOCUBE Prototype" />
+        <figcaption><strong>1. Complete Assembled HOLOCUBE</strong>Front 3/4 view showing anodized black body, touchscreen UI, ToF bezel sensors, cyan perimeter LEDs, and 3D turbofan projection.</figcaption>
+      </figure>
+      <figure>
+        <img src="renders/02_holocube_exploded_cad.jpg" alt="Exploded CAD Engineering Assembly" />
+        <figcaption><strong>2. Exploded Mechanical &amp; Electronics View</strong>Chamber prism, ToF sensor ring, DLP optical engine + copper heat pipe, main SoC PCB + blower fan, front UI, side I/O board, and Li-Po shell.</figcaption>
+      </figure>
+      <figure>
+        <img src="renders/03_holocube_storage_chip_detail.jpg" alt="Removable Smart Storage Chip Detail" />
+        <figcaption><strong>3. Removable Smart Storage Chip &amp; Side I/O</strong>Gold-contact 3D-DATA cartridge beside the CNC side slot, USB-C charging port, and cooling louvers.</figcaption>
+      </figure>
+      <figure>
+        <img src="renders/04_holocube_gesture_interaction.jpg" alt="Hand Gesture Interaction Demonstration" />
+        <figcaption><strong>4. Touchless Hand Gesture Demonstration</strong>Pinch-and-rotate hand tracking over the optical ToF sensor collar manipulating a planetary gear assembly.</figcaption>
+      </figure>
+    </section>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('holoCanvas');
+    const ctx = canvas.getContext('2d');
+    const hudChip = document.getElementById('hud-chip');
+    const hudGesture = document.getElementById('hud-gesture');
+    const hudZoom = document.getElementById('hud-zoom');
+    const zoomSlider = document.getElementById('zoomSlider');
+
+    let modelType = 'turbine';
+    let rotX = 0.42, rotY = 0.6;
+    let zoom = 1.0;
+    let autoSpin = true;
+    let dense = false;
+    let dragging = false, lastX = 0, lastY = 0;
+
+    function buildGeometry(type) {
+      const pts = [];
+      const edges = [];
+      const addRing = (r, z, segs) => {
+        const start = pts.length;
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push([Math.cos(a) * r, Math.sin(a) * r, z]);
+        }
+        for (let i = 0; i < segs; i++) edges.push([start + i, start + (i + 1) % segs]);
+        return start;
+      };
+
+      if (type === 'turbine') {
+        const segs = dense ? 24 : 16;
+        const r1 = addRing(88, -65, segs);
+        const r2 = addRing(95, -25, segs);
+        const r3 = addRing(68, 25, segs);
+        const r4 = addRing(52, 75, segs);
+        const hub = addRing(22, -70, segs);
+        for (let i = 0; i < segs; i++) {
+          edges.push([r1 + i, r2 + i], [r2 + i, r3 + i], [r3 + i, r4 + i]);
+          edges.push([hub + i, r1 + ((i + 1) % segs)]);
+        }
+        const nose = pts.length;
+        pts.push([0, 0, -92]);
+        for (let i = 0; i < segs; i++) edges.push([nose, hub + i]);
+      } else if (type === 'gear') {
+        const teeth = dense ? 24 : 16;
+        const ringOuter = [], ringInner = [];
+        for (let z of [-22, 22]) {
+          const s = pts.length;
+          for (let i = 0; i < teeth * 2; i++) {
+            const a = (i / (teeth * 2)) * Math.PI * 2;
+            const r = (i % 2 === 0) ? 92 : 76;
+            pts.push([Math.cos(a) * r, Math.sin(a) * r, z]);
+          }
+          for (let i = 0; i < teeth * 2; i++) edges.push([s + i, s + (i + 1) % (teeth * 2)]);
+          ringOuter.push(s);
+          ringInner.push(addRing(34, z, 14));
+        }
+        for (let i = 0; i < teeth * 2; i++) edges.push([ringOuter[0] + i, ringOuter[1] + i]);
+        for (let i = 0; i < 14; i++) edges.push([ringInner[0] + i, ringInner[1] + i]);
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2;
+          const p = addRing(18, -22, 10), q = addRing(18, 22, 10);
+          for (let i = 0; i < 10; i++) {
+            pts[p + i][0] += Math.cos(a) * 52; pts[p + i][1] += Math.sin(a) * 52;
+            pts[q + i][0] += Math.cos(a) * 52; pts[q + i][1] += Math.sin(a) * 52;
+            edges.push([p + i, q + i]);
+          }
+        }
+      } else {
+        const b1 = addRing(62, 65, 16), b2 = addRing(48, 25, 16);
+        for (let i = 0; i < 16; i++) edges.push([b1 + i, b2 + i]);
+        const armPts = [
+          [-20, -15, 25], [20, -15, 25], [20, 15, 25], [-20, 15, 25],
+          [-16, -12, -45], [16, -12, -45], [16, 12, -45], [-16, 12, -45],
+          [55, -10, -72], [55, 10, -72], [85, -18, -56], [85, 18, -56]
+        ];
+        const s = pts.length;
+        armPts.forEach(p => pts.push(p));
+        [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7],
+         [5,8],[6,9],[8,9],[8,10],[9,11]].forEach(e => edges.push([s + e[0], s + e[1]]));
+      }
+      return { pts, edges };
+    }
+
+    let geom = buildGeometry(modelType);
+
+    function project([x, y, z]) {
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      const y2 = y * cx - z1 * sx;
+      const z2 = y * sx + z1 * cx;
+      const scale = (340 / (340 + z2)) * zoom;
+      return [canvas.width / 2 + x1 * scale, canvas.height / 2 + y2 * scale, z2];
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle holographic chamber emitter base glow
+      const grad = ctx.createRadialGradient(canvas.width/2, canvas.height*0.86, 10, canvas.width/2, canvas.height*0.86, 200);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (autoSpin && !dragging) rotY += 0.011;
+
+      const proj = geom.pts.map(project);
+      ctx.lineWidth = 1.25;
+      for (const [a, b] of geom.edges) {
+        const p1 = proj[a], p2 = proj[b];
+        const depthAlpha = Math.max(0.18, Math.min(0.95, 0.65 - (p1[2] + p2[2]) / 450));
+        ctx.strokeStyle = `rgba(103, 232, 249, ${depthAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.stroke();
+      }
+      requestAnimationFrame(render);
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      hudGesture.textContent = 'GESTURE: MANUAL ROTATE';
+    });
+    window.addEventListener('pointerup', () => {
+      dragging = false;
+      hudGesture.textContent = autoSpin ? 'GESTURE: AUTO-ORBIT' : 'GESTURE: LOCKED';
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.01;
+      rotX += (e.clientY - lastY) * 0.01;
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom = Math.max(0.6, Math.min(1.7, zoom - e.deltaY * 0.0008));
+      zoomSlider.value = zoom.toFixed(2);
+      hudZoom.textContent = `ZOOM: ${zoom.toFixed(2)}×`;
+    }, { passive: false });
+
+    zoomSlider.addEventListener('input', e => {
+      zoom = parseFloat(e.target.value);
+      hudZoom.textContent = `ZOOM: ${zoom.toFixed(2)}×`;
+    });
+
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        modelType = btn.dataset.model;
+        geom = buildGeometry(modelType);
+        const names = { turbine: 'TURBOFAN_01.GLB', gear: 'PLANETARY_GEAR.GLB', arm: 'ROBOT_ACTUATOR.GLB' };
+        hudChip.textContent = `CHIP: ${names[modelType]}`;
+      });
+    });
+
+    document.getElementById('toggleSpin').addEventListener('click', e => {
+      autoSpin = !autoSpin;
+      e.target.classList.toggle('active', autoSpin);
+      e.target.textContent = `Auto-Rotate: ${autoSpin ? 'ON' : 'OFF'}`;
+      hudGesture.textContent = autoSpin ? 'GESTURE: AUTO-ORBIT' : 'GESTURE: LOCKED';
+    });
+
+    document.getElementById('resetView').addEventListener('click', () => {
+      rotX = 0.42; rotY = 0.6; zoom = 1.0;
+      zoomSlider.value = '1.0';
+      hudZoom.textContent = 'ZOOM: 1.00×';
+    });
+
+    document.getElementById('wireMode').addEventListener('click', e => {
+      dense = !dense;
+      e.target.classList.toggle('active', dense);
+      geom = buildGeometry(modelType);
+    });
+
+    render();
+  </script>
+</body>
+</html>
